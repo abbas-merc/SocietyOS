@@ -29,7 +29,17 @@ export const getMyParkingLogs = async (profileId: string) => {
     .eq('profile_id', profileId)
     .order('entry_time', { ascending: false });
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []).map((log: any) => ({
+    id: log.id,
+    bayNumber: log.bay?.bay_number ?? log.bay_number,
+    plate: log.vehicle_reg,
+    entryTime: log.entry_time,
+    exitTime: log.exit_time,
+    nights: log.nights_count,
+    amount: log.total_amount ?? 0,
+    status: log.status,
+    invoiceNumber: log.invoice_number,
+  }));
 };
 
 export const createParkingLog = async (params: {
