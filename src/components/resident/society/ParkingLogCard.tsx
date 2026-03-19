@@ -13,7 +13,15 @@ interface Props { log: ParkingLog }
 
 export const ParkingLogCard: React.FC<Props> = ({ log }) => {
   const [expanded, setExpanded] = useState(false);
-  const accentColor = STATUS_COLOR[log.status];
+  // Handle both transformed (camelCase) and raw (snake_case) data
+  const status = log.status || 'active';
+  const accentColor = STATUS_COLOR[status];
+  const bayNumber = log.bayNumber ?? log.bay_number;
+  const plate = log.plate ?? log.vehicle_reg;
+  const entryTime = log.entryTime ?? log.entry_time;
+  const exitTime = log.exitTime ?? log.exit_time;
+  const nights = log.nights ?? log.nights_count;
+  const amount = log.amount ?? log.total_amount ?? 0;
 
   return (
     <TouchableOpacity
@@ -23,25 +31,25 @@ export const ParkingLogCard: React.FC<Props> = ({ log }) => {
     >
       <View style={[styles.accent, { backgroundColor: accentColor }]} />
       <View style={styles.content}>
-        {log.status === 'active' ? (
+        {status === 'active' ? (
           <View style={styles.activeBadge}><Text style={styles.activeBadgeText}>Currently Parked</Text></View>
         ) : (
-          <Text style={styles.dateRange}>{formatDate(log.entryTime)} – {log.exitTime ? formatDate(log.exitTime) : '—'}</Text>
+          <Text style={styles.dateRange}>{formatDate(entryTime)} – {exitTime ? formatDate(exitTime) : '—'}</Text>
         )}
         <View style={styles.row}>
-          <Text style={styles.bayChip}>Bay {log.bayNumber}</Text>
-          <Text style={styles.meta}>{log.plate}</Text>
+          <Text style={styles.bayChip}>Bay {bayNumber}</Text>
+          <Text style={styles.meta}>{plate}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.meta}>{log.nights != null ? `${log.nights} nights` : 'Ongoing'}</Text>
-          <Text style={styles.amount}>{formatCurrency(log.amount)}</Text>
+          <Text style={styles.meta}>{nights != null ? `${nights} nights` : 'Ongoing'}</Text>
+          <Text style={styles.amount}>{formatCurrency(amount)}</Text>
         </View>
         <Text style={[styles.statusText, { color: accentColor }]}>
-          {log.status === 'active' ? 'Active' : log.status === 'completed_paid' ? '✓ Paid' : '⚠ Outstanding'}
+          {status === 'active' ? 'Active' : status === 'completed_paid' ? '✓ Paid' : '⚠ Outstanding'}
         </Text>
         {expanded && (
           <View style={styles.expanded}>
-            {log.invoiceNumber && <Text style={styles.invoice}>Invoice: {log.invoiceNumber}</Text>}
+            {(log.invoiceNumber ?? log.invoice_number) && <Text style={styles.invoice}>Invoice: {log.invoiceNumber ?? log.invoice_number}</Text>}
             {log.status === 'completed_outstanding' && (
               <TouchableOpacity style={styles.payBtn}>
                 <Text style={styles.payBtnText}>Pay Now</Text>
