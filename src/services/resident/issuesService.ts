@@ -23,6 +23,8 @@ export const updateIssue = async (
     description?: string;
     category?: string;
     urgency?: string;
+    status?: string;
+    assigned_to?: string;
   }
 ) => {
   const { data, error } = await supabase
@@ -75,11 +77,12 @@ export const createIssue = async (issue: {
   category: string;
   urgency: string;
   created_by: string;
+  assigned_to?: string;
   photo_urls?: string[];
 }) => {
   const { data, error } = await supabase
     .from('issues')
-    .insert(issue)
+    .insert({ status: 'open', ...issue })
     .select()
     .single();
   if (error) throw error;

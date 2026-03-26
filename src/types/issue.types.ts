@@ -18,6 +18,7 @@ export interface Issue {
   urgency: IssueUrgency;
   status: IssueStatus;
   dateCreated: string;
+  updatedAt?: string;
   createdBy: string;
   assignedTo?: string;
   updates: IssueUpdate[];

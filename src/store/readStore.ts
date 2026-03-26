@@ -8,6 +8,7 @@ interface ReadState {
   markThreadRead: (threadId: string) => Promise<void>;
   markAnnouncementRead: (announcementId: string) => Promise<void>;
   markIssueRead: (issueId: string) => Promise<void>;
+  dismissAll: (announcementIds: string[], threadIds: string[], issueIds: string[]) => Promise<void>;
   loadReadState: () => Promise<void>;
   isThreadRead: (threadId: string) => boolean;
   isAnnouncementRead: (announcementId: string) => boolean;
@@ -56,6 +57,19 @@ export const useReadStore = create<ReadState>((set, get) => ({
     const updated = new Set([...current, issueId]);
     set({ readIssueIds: updated });
     await AsyncStorage.setItem('readIssueIds', JSON.stringify([...updated]));
+  },
+
+  dismissAll: async (announcementIds: string[], threadIds: string[], issueIds: string[]) => {
+    const { readAnnouncementIds, readThreadIds, readIssueIds } = get();
+    const newAnnouncements = new Set([...readAnnouncementIds, ...announcementIds]);
+    const newThreads = new Set([...readThreadIds, ...threadIds]);
+    const newIssues = new Set([...readIssueIds, ...issueIds]);
+    set({ readAnnouncementIds: newAnnouncements, readThreadIds: newThreads, readIssueIds: newIssues });
+    await Promise.all([
+      AsyncStorage.setItem('readAnnouncementIds', JSON.stringify([...newAnnouncements])),
+      AsyncStorage.setItem('readThreadIds', JSON.stringify([...newThreads])),
+      AsyncStorage.setItem('readIssueIds', JSON.stringify([...newIssues])),
+    ]);
   },
 
   isThreadRead: (threadId: string) => get().readThreadIds.has(threadId),

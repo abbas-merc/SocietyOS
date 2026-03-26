@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useCallback, useRef, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,7 +43,7 @@ export default function SupportNotificationsScreen() {
   const markAnnouncementRead = useReadStore((s) => s.markAnnouncementRead);
   const markThreadRead = useReadStore((s) => s.markThreadRead);
   const markIssueRead = useReadStore((s) => s.markIssueRead);
-  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
+  const dismissAll = useReadStore((s) => s.dismissAll);
 
   const { data } = useQuery({
     queryKey: ['support-notifications', user?.id],
@@ -67,19 +67,28 @@ export default function SupportNotificationsScreen() {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
-  const dismiss = useCallback((id: string) => {
-    setDismissedIds((prev) => new Set(prev).add(id));
-  }, []);
+  const dismissAnnouncement = useCallback((id: string) => { markAnnouncementRead(id); }, [markAnnouncementRead]);
+  const dismissMessage = useCallback((threadId: string) => { markThreadRead(threadId); }, [markThreadRead]);
+  const dismissIssue = useCallback((id: string) => { markIssueRead(id); }, [markIssueRead]);
 
   const visibleAnnouncements = (data?.announcements ?? []).filter(
-    (item: any) => !dismissedIds.has(`ann-${item.id}`) && !readAnnouncementIds.has(item.id)
+    (item: any) => !readAnnouncementIds.has(item.id)
   );
   const visibleMessages = (data?.messages ?? []).filter(
-    (item: any) => !dismissedIds.has(`msg-${item.id}`) && !readThreadIds.has(item.thread_id)
+    (item: any) => !readThreadIds.has(item.thread_id)
   );
   const visibleIssues = (data?.issues ?? []).filter(
-    (item: any) => !dismissedIds.has(`issue-${item.id}`) && !readIssueIds.has(item.id)
+    (item: any) => !readIssueIds.has(item.id)
   );
+
+  const handleClearAll = useCallback(() => {
+    const annIds = visibleAnnouncements.map((a: any) => a.id);
+    const threadIds = [...new Set(visibleMessages.map((m: any) => m.thread_id))];
+    const issueIds = visibleIssues.map((i: any) => i.id);
+    dismissAll(annIds, threadIds as string[], issueIds);
+  }, [visibleAnnouncements, visibleMessages, visibleIssues, dismissAll]);
+
+  const totalVisible = visibleAnnouncements.length + visibleMessages.length + visibleIssues.length;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#F9FAFB' }}>
@@ -87,7 +96,12 @@ export default function SupportNotificationsScreen() {
         <TouchableOpacity onPress={() => router.back()} style={{ marginRight: 16 }}>
           <ChevronLeft size={24} color="#111827" />
         </TouchableOpacity>
-        <Text style={{ fontSize: 20, fontWeight: '700', color: '#111827' }}>Notifications</Text>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: '#111827', flex: 1 }}>Notifications</Text>
+        {totalVisible > 0 && (
+          <TouchableOpacity onPress={handleClearAll}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: '#EF4444' }}>Clear all</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
@@ -96,7 +110,7 @@ export default function SupportNotificationsScreen() {
         {visibleAnnouncements.length === 0 ? (
           <View style={styles.empty}><Text style={styles.emptyText}>No new announcements</Text></View>
         ) : visibleAnnouncements.map((item: any) => (
-          <SwipeableRow key={item.id} onDelete={() => dismiss(`ann-${item.id}`)}>
+          <SwipeableRow key={item.id} onDelete={() => dismissAnnouncement(item.id)}>
             <TouchableOpacity
               onPress={() => { markAnnouncementRead(item.id); router.push('/(support)/community'); }}
               style={styles.card}
@@ -119,7 +133,7 @@ export default function SupportNotificationsScreen() {
         {visibleIssues.length === 0 ? (
           <View style={styles.empty}><Text style={styles.emptyText}>No new issues</Text></View>
         ) : visibleIssues.map((item: any) => (
-          <SwipeableRow key={item.id} onDelete={() => dismiss(`issue-${item.id}`)}>
+          <SwipeableRow key={item.id} onDelete={() => dismissIssue(item.id)}>
             <TouchableOpacity
               onPress={() => { markIssueRead(item.id); router.push('/(support)/society'); }}
               style={styles.card}
@@ -145,7 +159,7 @@ export default function SupportNotificationsScreen() {
         {visibleMessages.length === 0 ? (
           <View style={styles.empty}><Text style={styles.emptyText}>No new messages</Text></View>
         ) : visibleMessages.map((item: any) => (
-          <SwipeableRow key={item.id} onDelete={() => dismiss(`msg-${item.id}`)}>
+          <SwipeableRow key={item.id} onDelete={() => dismissMessage(item.thread_id)}>
             <TouchableOpacity
               onPress={() => { markThreadRead(item.thread_id); router.push(`/(support)/community/chat?threadId=${item.thread_id}`); }}
               style={styles.card}

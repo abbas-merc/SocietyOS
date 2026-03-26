@@ -7,7 +7,7 @@ import {
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 import { StatusBar } from 'expo-status-bar';
-import { SlidersHorizontal, Plus, X, Send, RefreshCw, Camera } from 'lucide-react-native';
+import { SlidersHorizontal, Plus, X, Send, Camera } from 'lucide-react-native';
 import { useAllIssues, useUpdateIssue, usePostIssueUpdate } from '@/hooks/resident/useIssues';
 import { IssueCard } from '@/components/resident/society/IssueCard';
 import { BottomSheet } from '@/components/common/BottomSheet';
@@ -93,10 +93,8 @@ function IssuesPanel() {
   const [editDescription, setEditDescription] = useState('');
   const [editCategory, setEditCategory] = useState<IssueCategory>('maintenance');
   const [editUrgency, setEditUrgency] = useState<IssueUrgency>('medium');
-  const [isRefreshingDetail, setIsRefreshingDetail] = useState(false);
-
   const issues = useMemo(() => {
-    let filtered = [...allIssues];
+    let filtered = allIssues.filter((i: any) => i.assigned_to === 'support');
     const statusValue = statusMap[activeStatus];
     if (statusValue) filtered = filtered.filter((i: any) => i.status === statusValue);
     if (filterUrgency !== 'Any') filtered = filtered.filter((i: any) => i.urgency === filterUrgency.toLowerCase());
@@ -161,6 +159,21 @@ function IssuesPanel() {
       await updateIssueMutation.mutateAsync({ id: selectedIssue.id, updates: { status: 'in_progress' } as any });
       queryClient.invalidateQueries({ queryKey: ['allIssues'] });
     } catch { Alert.alert('Error', 'Could not update issue status. Please try again.'); }
+  };
+
+  const handleResolve = () => {
+    Alert.alert('Resolve Issue', 'Are you sure you want to mark this issue as resolved?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Resolve',
+        onPress: async () => {
+          try {
+            await updateIssueMutation.mutateAsync({ id: selectedIssue.id, updates: { status: 'resolved' } as any });
+            setSelectedIssue(null);
+          } catch { Alert.alert('Error', 'Could not resolve issue. Please try again.'); }
+        },
+      },
+    ]);
   };
 
   // Keep selectedIssue in sync with allIssues data
@@ -311,12 +324,7 @@ function IssuesPanel() {
         {selectedIssue && (
           <View style={{ flex: 1 }}>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 80 }} showsVerticalScrollIndicator={false}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827', flex: 1, marginRight: 8 }}>{selectedIssue.title}</Text>
-                <TouchableOpacity onPress={handleRefreshDetail} disabled={isRefreshingDetail} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  {isRefreshingDetail ? <ActivityIndicator size="small" color={ACCENT} /> : <RefreshCw size={18} color={ACCENT} />}
-                </TouchableOpacity>
-              </View>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827', marginBottom: 8 }}>{selectedIssue.title}</Text>
               <DetailRow label="Status" value={(selectedIssue.status ?? '').replace('_', ' ')} />
               <DetailRow label="Category" value={selectedIssue.category} />
               <DetailRow label="Urgency" value={selectedIssue.urgency} />
@@ -355,6 +363,15 @@ function IssuesPanel() {
                   disabled={updateIssueMutation.isPending}
                 >
                   <Text style={styles.inProgressBtnText}>{updateIssueMutation.isPending ? 'Updating...' : 'Mark as In Progress'}</Text>
+                </TouchableOpacity>
+              )}
+              {selectedIssue.status !== 'resolved' && selectedIssue.status !== 'closed' && (
+                <TouchableOpacity
+                  onPress={handleResolve}
+                  style={styles.resolveBtn}
+                  disabled={updateIssueMutation.isPending}
+                >
+                  <Text style={styles.resolveBtnText}>{updateIssueMutation.isPending ? 'Resolving...' : 'Resolve Issue'}</Text>
                 </TouchableOpacity>
               )}
             </ScrollView>
@@ -1018,6 +1035,8 @@ const styles = StyleSheet.create({
   editIssueBtnText: { fontSize: 14, fontWeight: '700', color: '#374151' },
   inProgressBtn: { height: 48, borderRadius: 12, borderWidth: 1.5, borderColor: '#F59E0B', alignItems: 'center', justifyContent: 'center', marginTop: 12 },
   inProgressBtnText: { color: '#F59E0B', fontWeight: '700', fontSize: 14 },
+  resolveBtn: { height: 48, borderRadius: 12, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+  resolveBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   parkingHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   logsTitle: { fontSize: 16, fontWeight: '700', color: '#111827' },
   addLogButton: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },

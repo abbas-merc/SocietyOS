@@ -4,8 +4,8 @@ Last updated: 2026-03-17
 
 ## Next Priority (ordered)
 1. **Audit Admin backend** — verify Supabase queries in `app/(admin)/` work with admin role RLS
-2. **Notifications screen** — implement in-app notification list (`app/(resident)/notifications.tsx`)
-3. **Image upload** — wire expo-image-picker + Supabase Storage for Issue photo attachments
+2. **Image upload** — wire expo-image-picker + Supabase Storage for Issue photo attachments
+3. **Dark mode** — create dark palette in `src/theme/theme.ts`, connect Settings toggle to theme
 4. **Dark mode** — create dark palette in `src/theme/theme.ts`, connect Settings toggle to theme
 5. **Error boundaries** — wrap each tab screen in an ErrorBoundary component
 6. **Font loading** — confirm `useFonts(Inter)` is called in `app/_layout.tsx`
@@ -79,7 +79,7 @@ Last updated: 2026-03-17
 - [ ] src/components/support/ + src/hooks/support/ + src/services/support/
 
 ## Known Gaps / Polish Items
-- [ ] Notifications screen (exists but content unclear)
+- [x] Notifications screen — persistent dismissal, "Clear all", message notifications wired across all 4 personas (2026-03-21)
 - [ ] Image upload in Issue reporting (UI exists, upload not wired)
 - [ ] Real payment integration (currently Alert dialogs only)
 - [ ] Dark mode (toggle saved to state but not applied to theme)

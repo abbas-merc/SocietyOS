@@ -7,10 +7,9 @@ import {
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 import { StatusBar } from 'expo-status-bar';
-import { SlidersHorizontal, FileDown, X, Send, RefreshCw } from 'lucide-react-native';
+import { SlidersHorizontal, FileDown, X, Send } from 'lucide-react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/services/supabase';
-import { getAllIssues } from '@/services/resident/issuesService';
 import { useAllIssues, useUpdateIssue, usePostIssueUpdate } from '@/hooks/resident/useIssues';
 import { IssueCard } from '@/components/resident/society/IssueCard';
 import { BottomSheet } from '@/components/common/BottomSheet';
@@ -122,7 +121,7 @@ function IssuesPanel() {
   const [updateText, setUpdateText] = useState('');
 
   const issues = useMemo(() => {
-    let filtered = [...allIssues];
+    let filtered = allIssues.filter((i: any) => i.assigned_to === 'committee');
     const statusValue = statusMap[activeStatus];
     if (statusValue) filtered = filtered.filter((i: any) => i.status === statusValue);
     if (filterUrgency !== 'Any') filtered = filtered.filter((i: any) => i.urgency === filterUrgency.toLowerCase());
@@ -313,11 +312,6 @@ function IssuesPanel() {
       <BottomSheet visible={!!selectedIssue} onClose={() => { setSelectedIssue(null); setUpdateText(''); }} title={selectedIssue?.title} snapHeight={600}>
         {selectedIssue && (
           <View>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 4 }}>
-              <TouchableOpacity onPress={async () => { const fresh = await getAllIssues(); const updated = fresh.find((i: any) => i.id === selectedIssue.id); if (updated) setSelectedIssue(updated); }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ padding: 6 }}>
-                <RefreshCw size={16} color="#9CA3AF" />
-              </TouchableOpacity>
-            </View>
             <DetailRow label="Status" value={(selectedIssue.status ?? '').replace('_', ' ')} />
             <DetailRow label="Category" value={selectedIssue.category} />
             <DetailRow label="Urgency" value={selectedIssue.urgency} />

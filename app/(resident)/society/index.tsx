@@ -74,6 +74,11 @@ function IssuesPanel() {
     setNewMedia([]);
   };
 
+  const CATEGORY_ASSIGNMENT: Record<string, string> = {
+    maintenance: 'committee', cleaning: 'committee', utilities: 'committee',
+    security: 'support', admin: 'admin', other: 'committee',
+  };
+
   const handleSubmit = async () => {
     if (!newTitle.trim()) { Alert.alert('Title required', 'Please enter a title for the issue.'); return; }
     if (!newDescription.trim()) { Alert.alert('Description required', 'Please describe the issue.'); return; }
@@ -84,6 +89,7 @@ function IssuesPanel() {
         description: newDescription.trim(),
         category: newCategory,
         urgency: newUrgency,
+        assigned_to: CATEGORY_ASSIGNMENT[newCategory] ?? 'committee',
       });
       // Media upload is best-effort — don't fail the whole submission if it errors
       if (newMedia.length > 0 && created?.id) {

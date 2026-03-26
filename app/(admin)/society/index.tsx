@@ -16,7 +16,7 @@ import {
   Linking,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Plus, SlidersHorizontal, FileDown, X, Send, Play, RefreshCw } from 'lucide-react-native';
+import { Plus, SlidersHorizontal, FileDown, X, Send, Play } from 'lucide-react-native';
 import { useAllIssues, useCreateIssue, useUpdateIssue, useDeleteIssue, usePostIssueUpdate } from '@/hooks/resident/useIssues';
 import { IssueCard } from '@/components/resident/society/IssueCard';
 import { ParkingLogCard } from '@/components/resident/society/ParkingLogCard';
@@ -174,22 +174,6 @@ function IssuesPanel() {
 
   // Comment state
   const [commentText, setCommentText] = useState('');
-  const [isRefreshingDetail, setIsRefreshingDetail] = useState(false);
-
-  const handleRefreshDetail = async () => {
-    setIsRefreshingDetail(true);
-    try {
-      const freshIssues = await getAllIssues();
-      const updated = freshIssues.find((i: any) => i.id === selectedIssue?.id);
-      if (updated) setSelectedIssue(updated);
-      refetchIssues();
-    } catch {
-      // Silently fail
-    } finally {
-      setIsRefreshingDetail(false);
-    }
-  };
-
   // New issue form
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState<IssueCategory>('maintenance');
@@ -255,6 +239,11 @@ function IssuesPanel() {
     setNewMedia([]);
   };
 
+  const CATEGORY_ASSIGNMENT: Record<string, string> = {
+    maintenance: 'committee', cleaning: 'committee', utilities: 'committee',
+    security: 'support', admin: 'admin', other: 'committee',
+  };
+
   const handleSubmit = async () => {
     if (!newTitle.trim()) {
       Alert.alert('Title required', 'Please enter a title for the issue.');
@@ -271,6 +260,7 @@ function IssuesPanel() {
         description: newDescription.trim(),
         category: newCategory,
         urgency: newUrgency,
+        assigned_to: CATEGORY_ASSIGNMENT[newCategory] ?? 'committee',
       });
       // Media upload is best-effort — don't fail the whole submission if it errors
       if (newMedia.length > 0 && created?.id) {
@@ -678,21 +668,6 @@ function IssuesPanel() {
       >
         {selectedIssue && !editMode && (
           <View>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
-              <TouchableOpacity
-                onPress={handleRefreshDetail}
-                disabled={isRefreshingDetail}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 }}
-                accessibilityLabel="Refresh issue details"
-              >
-                {isRefreshingDetail ? (
-                  <ActivityIndicator size="small" color="#6B7280" />
-                ) : (
-                  <RefreshCw size={16} color="#6B7280" />
-                )}
-                <Text style={{ fontSize: 12, color: '#6B7280' }}>Refresh</Text>
-              </TouchableOpacity>
-            </View>
             <DetailRow label="Status" value={(selectedIssue.status ?? '').replace('_', ' ')} />
             <DetailRow label="Category" value={selectedIssue.category} />
             <DetailRow label="Urgency" value={selectedIssue.urgency} />
@@ -791,6 +766,20 @@ function IssuesPanel() {
                 accessibilityLabel="Mark as in progress"
               >
                 <Text style={styles.inProgressBtnText}>{updateIssueMutation.isPending ? 'Updating...' : 'Mark as In Progress'}</Text>
+              </TouchableOpacity>
+            )}
+            {selectedIssue.assigned_to !== 'admin' && (
+              <TouchableOpacity
+                onPress={async () => {
+                  try {
+                    await updateIssueMutation.mutateAsync({ id: selectedIssue.id, updates: { assigned_to: 'admin' } });
+                    setSelectedIssue((prev: any) => prev ? { ...prev, assigned_to: 'admin' } : null);
+                  } catch { Alert.alert('Error', 'Could not assign issue. Please try again.'); }
+                }}
+                style={[styles.inProgressBtn, { backgroundColor: '#111827' }]}
+                disabled={updateIssueMutation.isPending}
+              >
+                <Text style={styles.inProgressBtnText}>Assign to Admin</Text>
               </TouchableOpacity>
             )}
             <View style={styles.actionRow}>
